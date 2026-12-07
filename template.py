@@ -1,7 +1,7 @@
 """
 Workspace Planner, Flet Desktop/Web GUI Template
 
-This script builds a modern dark-themed dashboard using the Flet Python library.
+This script builds a modern dark and light-themed dashboard using the Flet Python library.
 It features a persistent sidebar navigation and a two-column main workspace
 containing an interactive task manager, Daily Planner and a multi-line notebook.
 """
@@ -62,7 +62,7 @@ def main(page: ft.Page):
 
     page.title = "Workspace Planner"
     page.padding = 0  # Remove window borders/padding for edge-to-edge layout
-    page.theme_mode = ft.ThemeMode.DARK  # Enforce dark theme
+    page.theme_mode = ft.ThemeMode.DARK  # Starts in dark theme
 
     # States that need to be saved when Flat GUI rebuilding
     tasks: list[Task] = [
