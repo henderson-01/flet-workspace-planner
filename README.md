@@ -1,6 +1,6 @@
 # 🎨 Flet Workspace Planner, Educational GUI Template
 
-A modern, dark-themed desktop & web dashboard template built using [Flet](https://flet.dev) (Python + Flutter) and managed with [uv](https://docs.astral.sh/uv/).
+A modern, dark and light-themed desktop & web dashboard template built using [Flet](https://flet.dev) (Python + Flutter) and managed with [uv](https://docs.astral.sh/uv/).
 
 ![Workspace Planner Preview](image/Screenshot.png)
 
@@ -10,7 +10,7 @@ This repository serves as an **educational starter kit** for developers explorin
 
 ## ✨ Features & Visual Highlights
 
-* **🎨 Modern Dark Theme:** Styled with custom zinc and emerald accent palettes (`#09090B`, `#10B981`).
+* **🌗 Light & Dark Themes:** Styled with custom zinc and emerald accent palettes (`#09090B`, `#F4F4F5`, `#10B981`). A switch in the sidebar toggles the theme and keeps your tasks and notes.
 * **📌 Persistent Navigation Sidebar:** Clean side menu featuring profile display, structured action links, and auto-flex layout (`expand=True`).
 * **✅ Interactive Daily Planner:** Add tasks dynamically to a reactive checklist with real-time UI state refreshes (`page.update()`).
 * **📝 Quick Notes Card:** Clean, borderless multiline text editing field.
@@ -142,7 +142,6 @@ Want to practice extending this app yourself? Here are some simple exercises:
 1. **Persist Tasks:** Connect SQLite or JSON storage so tasks remain saved after closing the app.
 2. **Interactive Sidebar:** Turn the sidebar buttons into functional tab switchers using Flet views.
 3. **Focus Timer:** Build out the "Focus Timer" menu button to render an active Pomodoro countdown clock.
-4. **Theme Switcher:** Add a toggle in the sidebar to switch between Light Mode and Dark Mode dynamically.
 
 👉 **Ready to tackle one?** Claim an open task on our [Good First Issues board](https://github.com/henderson-01/flet-workspace-planner/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)!
 
