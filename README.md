@@ -12,8 +12,9 @@ This repository serves as an **educational starter kit** for developers explorin
 
 * **🌗 Light & Dark Themes:** Styled with custom zinc and emerald accent palettes (`#09090B`, `#F4F4F5`, `#10B981`). A switch in the sidebar toggles the theme and keeps your tasks and notes.
 * **📌 Persistent Navigation Sidebar:** Clean side menu featuring profile display, structured action links, and auto-flex layout (`expand=True`).
-* **✅ Interactive Daily Planner:** Add tasks dynamically to a reactive checklist with real-time UI state refreshes (`page.update()`).
-* **📝 Quick Notes Card:** Clean, borderless multiline text editing field.
+* **✅ Interactive Daily Planner:** Add, tick, and delete tasks in a reactive checklist with real-time UI state refreshes (`page.update()`).
+* **📝 Quick Notes Card:** Create multiple borderless multiline notes, edit them as you type, and delete them with the trash icon.
+* **💾 Saved Locally:** Tasks and notes are stored in a SQLite database (`tasks.db`) using Python's built-in `sqlite3` module, so they remain after you close the app.
 * **⚡ Modern Tooling with `uv`:** Fully reproducible environment using `pyproject.toml` and `uv.lock`.
 * **📖 Fully Documented:** Line-by-line inline annotations and reference docstrings for educational reading.
 
@@ -65,6 +66,8 @@ Or run using the Flet CLI (enables Hot Reload during development):
 uv run flet run template.py
 ```
 
+The first run creates a `tasks.db` file next to `template.py`. It holds your tasks and notes, and it is listed in `.gitignore` so your personal data is never committed. To start fresh, close the app and delete `tasks.db`.
+
 ---
 
 ## 📦 Adding or Updating Dependencies
@@ -103,7 +106,16 @@ def add_task(_):
         page.update() # Refreshes canvas to show the updated checklist
 ```
 
-### 3. Micro-Animations & Hover Events
+### 3. Saving Data with SQLite
+`database.py` holds all the storage code. Each function opens the database, runs one SQL statement, and closes it again:
+```
+def add_task(label: str) -> None:
+    with _connect() as conn:
+        conn.execute("INSERT INTO tasks (label) VALUES (?)", (label,))
+```
+The UI calls these functions from its event handlers (for example, `add_task` or `toggle_task`), then redraws the page from the database with `build()`. On startup, `main()` calls `init_db()` to create the tables and `build()` loads the saved tasks and notes.
+
+### 4. Micro-Animations & Hover Events
 Hover effects are achieved by listening to the `on_hover` event on a `Container` and tweaking its `scale` property:
 ```
 def hover_lift(e):
@@ -139,7 +151,7 @@ Contributions, issues, and feature requests are always welcome! This project is 
 
 Want to practice extending this app yourself? Here are some simple exercises:
 
-1. **Persist Tasks:** Connect SQLite or JSON storage so tasks remain saved after closing the app.
+1. ~~**Persist Tasks:**~~ ✅ Done! Tasks and notes are now saved to SQLite (see `database.py`).
 2. **Interactive Sidebar:** Turn the sidebar buttons into functional tab switchers using Flet views.
 3. **Focus Timer:** Build out the "Focus Timer" menu button to render an active Pomodoro countdown clock.
 
