@@ -4,18 +4,19 @@ Workspace Planner, Flet Desktop/Web GUI Template
 This script builds a modern dark and light-themed dashboard using the Flet Python library.
 It features a persistent sidebar navigation and a two-column main workspace
 containing an interactive task manager, Daily Planner and a multi-line notebook.
+Tasks and notes are saved to a local SQLite database (see database.py), so they survive restarts.
 """
 
-from typing import TypedDict
+from collections.abc import Callable
+from typing import Any
 
 import flet as ft
 
+import database as db
+
 ACCENT = "#10B981"  # The accent is the same in both themes.
 
-
-class Task(TypedDict):
-    label: str
-    checked: bool
+EventHandler = Callable[[ft.Event[Any]], Any]
 
 
 def palette(is_dark: bool) -> dict[str, str]:
@@ -50,6 +51,60 @@ def hover_lift(e):
     e.control.update()
 
 
+def build_task_row(task: db.TaskRow, c: dict[str, str], on_toggle: EventHandler, on_remove: EventHandler) -> ft.Row:
+    # One row in the Daily Planner: a checkbox and a trash button.
+    # "data" stores the task's database id on each control, so the handler knows which task it is.
+    return ft.Row(
+        controls=[
+            ft.Checkbox(
+                label=task["label"],
+                value=task["checked"],  # Ticked or not, as saved in the database
+                fill_color=ACCENT,
+                expand=True,  # Pushes the trash button to the right edge
+                data=task["id"],
+                on_change=on_toggle,
+            ),
+            ft.IconButton(
+                icon=ft.Icons.DELETE_OUTLINE,
+                icon_color=c["text_secondary"],
+                data=task["id"],
+                on_click=on_remove,
+            ),
+        ]
+    )
+
+
+def build_note_row(note: db.NoteRow, c: dict[str, str], on_edit: EventHandler, on_remove: EventHandler) -> ft.Container:
+    # One note in the Quick Notes card: an editable text box and a trash button.
+    return ft.Container(
+        border=ft.Border.only(bottom=ft.BorderSide(1, c["divider"])),  # A line between notes
+        content=ft.Row(
+            controls=[
+                ft.TextField(
+                    value=note["content"],  # The text saved in the database
+                    multiline=True,
+                    min_lines=2,
+                    max_lines=5,
+                    hint_text="Jot down some thoughts...",
+                    border=ft.InputBorder.NONE,
+                    text_size=14,
+                    color=c["text"],
+                    expand=True,
+                    data=note["id"],
+                    on_change=on_edit,  # Fires on every keystroke, so text is saved as you type
+                ),
+                ft.IconButton(
+                    icon=ft.Icons.DELETE_OUTLINE,
+                    icon_color=c["text_secondary"],
+                    data=note["id"],
+                    on_click=on_remove,
+                ),
+            ],
+            vertical_alignment=ft.CrossAxisAlignment.START,
+        ),
+    )
+
+
 def main(page: ft.Page):
     """
     Main application entry point where the Flet UI components and layout are assembled.
@@ -64,51 +119,57 @@ def main(page: ft.Page):
     page.padding = 0  # Remove window borders/padding for edge-to-edge layout
     page.theme_mode = ft.ThemeMode.DARK  # Starts in dark theme
 
-    # States that need to be saved when Flat GUI rebuilding
-    tasks: list[Task] = [
-        {"label": "Review weekly analytics report", "checked": True},
-        {"label": "Draft project proposal", "checked": False},
-        {"label": "Sync with design team", "checked": False},
-    ]
-    notes_text = ""  # The text of the notes to be saved when Flat GUI rebuilding
-    refs = {}  # Links to live controls to read their values
+    # STARTUP: LOAD SAVED DATA.
+
+    # Flet calls main() once when the window opens. Here we make sure the database
+    # tables exist before build() reads from them.
+    db.init_db()
+
     new_task_input: ft.TextField | None = None  # now visible from add_task
-    task_list: ft.Column | None = None  # now visible from add_task
 
     # EVENT HANDLERS & CALLBACKS.
+    # Each handler saves its change to the database first, then redraws the page with build().
+    # The database is always the single source of truth, so the page can be rebuilt at any time.
 
     def add_task(_):
         """
         Event handler triggered to create a new task.
-        Reads text input, appends a Checkbox widget to the task list, clears the input,
-        and refreshes the UI page state.
+        Reads the text input, saves the task to the database, and redraws the list.
         """
-        if new_task_input is None or task_list is None:
+        if new_task_input is None:
             return
-        if new_task_input.value:
-            task_list.controls.append(
-                ft.Checkbox(
-                    label=new_task_input.value,
-                    value=False,
-                    fill_color=ACCENT,
-                )
-            )
-            new_task_input.value = ""  # Clear text field after submission
-            page.update()  # Refresh the UI to show the new item
+        text = (new_task_input.value or "").strip()  # Ignore blank input
+        if text:
+            db.add_task(text)
+            build()
+
+    def toggle_task(e):
+        # Runs when a checkbox is ticked or unticked. No redraw is needed, only a save.
+        db.set_task_checked(e.control.data, bool(e.control.value))
+
+    def remove_task(e):
+        # Runs when a task's trash button is clicked.
+        db.delete_task(e.control.data)
+        build()
+
+    def new_note(_):
+        # Runs when the + button in the Quick Notes header is clicked.
+        db.add_note()
+        build()
+
+    def edit_note(e):
+        # Runs on every keystroke in a note. Saves the text without redrawing,
+        # so the cursor stays where the user is typing.
+        db.update_note(e.control.data, e.control.value or "")
+
+    def remove_note(e):
+        # Runs when a note's trash button is clicked.
+        db.delete_note(e.control.data)
+        build()
 
     def toggle_theme(_):
-        # Switches the theme and rebuilds the interface
-        nonlocal notes_text
-        # Save the current values so that we don't lose anything
-        if "notes" in refs:
-            notes_text = refs["notes"].value or ""
-        if "tasks" in refs:
-            new_tasks = [
-                Task(label=str(c.label or ""), checked=bool(c.value))
-                for c in refs["tasks"].controls
-            ]
-            tasks[:] = new_tasks
-
+        # Switches the theme and rebuilds the interface.
+        # Nothing needs copying first, because all data is already saved in the database.
         page.theme_mode = (
             ft.ThemeMode.LIGHT
             if page.theme_mode == ft.ThemeMode.DARK
@@ -118,7 +179,7 @@ def main(page: ft.Page):
 
     # Builds the interface
     def build():
-        nonlocal new_task_input, task_list
+        nonlocal new_task_input
         c = palette(page.theme_mode == ft.ThemeMode.DARK)  # Returns a set of colors for the current theme.
 
         # DAILY PLANNER WIDGETS.
@@ -135,26 +196,29 @@ def main(page: ft.Page):
         )
         new_task_input = task_input
 
-        # Dynamic vertical container storing the list of task Checkboxes
+        # Dynamic vertical container storing one row per saved task (loaded from the database)
+        task_rows: list[ft.Control] = []
+        for task in db.load_tasks():
+            task_rows.append(build_task_row(task, c, on_toggle=toggle_task, on_remove=remove_task))
+
         task_column = ft.Column(
             scroll=ft.ScrollMode.AUTO,
-            controls=[],
+            controls=task_rows,
         )
-        task_column.controls.extend(
-            ft.Checkbox(label=t["label"], value=t["checked"], fill_color=ACCENT)
-            for t in tasks
-        )
-        task_list = task_column
 
-        notes_field = ft.TextField(
-            multiline=True,
-            min_lines=8,
-            max_lines=8,
-            hint_text="Jot down some thoughts...",
-            border=ft.InputBorder.NONE,
-            text_size=14,
-            color=c["text"],
-            value=notes_text,  # Restoring the text of the notes
+        # NOTEBOOK WIDGETS.
+
+        # One row per saved note (loaded from the database)
+        note_rows: list[ft.Control] = []
+        for note in db.load_notes():
+            note_rows.append(build_note_row(note, c, on_edit=edit_note, on_remove=remove_note))
+        if not note_rows:
+            note_rows.append(ft.Text("No notes yet. Tap + to add one.", color=c["text_secondary"]))
+
+        notes_column = ft.Column(
+            scroll=ft.ScrollMode.AUTO,
+            expand=True,  # Fills the notebook card, so long lists scroll inside it
+            controls=note_rows,
         )
 
         # Sidebar container wrapping the navigation elements
@@ -281,8 +345,6 @@ def main(page: ft.Page):
             ),
         )
 
-        # NOTEBOOK WIDGETS.
-
         # Main Quick Notes Card component wrapper
         notebook_card = ft.Container(
             expand=1,  # Shared equal horizontal space with planner card
@@ -293,6 +355,7 @@ def main(page: ft.Page):
             animate_scale=ft.Animation(300, ft.AnimationCurve.EASE_OUT),  # Smooth scaling transition
             on_hover=hover_lift,
             content=ft.Column(
+                expand=True,
                 controls=[
                     ft.Row(
                         controls=[
@@ -308,10 +371,17 @@ def main(page: ft.Page):
                                 weight=ft.FontWeight.BOLD,
                                 color=c["text"],
                             ),
+                            ft.Container(expand=True),  # Pushes the + button to the right edge
+                            ft.IconButton(
+                                icon=ft.Icons.ADD,
+                                icon_color=ACCENT,
+                                tooltip="New note",
+                                on_click=new_note,
+                            ),
                         ]
                     ),
                     ft.Divider(height=20, color="transparent"),
-                    notes_field,
+                    notes_column,
                 ]
             ),
         )
@@ -342,9 +412,6 @@ def main(page: ft.Page):
                 ]
             ),
         )
-
-        refs["tasks"] = task_list
-        refs["notes"] = notes_field
 
         page.controls.clear()
         page.add(ft.Row(expand=True, spacing=0, controls=[sidebar, main_content]))
