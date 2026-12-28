@@ -212,6 +212,7 @@ docker-compose.override.yml
 *.sqlite3
 # Local app data created by database.py (personal tasks and notes)
 tasks.db
+tasks.db-journal
 *.log
 logs/
 
