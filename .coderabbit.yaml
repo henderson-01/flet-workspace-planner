@@ -1,0 +1,19 @@
+# Keeps your existing web/org settings and merges these rules on top
+inheritance: true
+
+reviews:
+  # "assertive" makes CodeRabbit catch minor smells & style issues closer to an IDE
+  profile: "assertive"
+
+  tools:
+    # Runs Ruff deterministically for Python lint/PEP 8 checks
+    ruff:
+      enabled: true
+
+  path_instructions:
+    - path: "**/*.py"
+      instructions: |
+        Apply checks equivalent to SonarQube default Python rules and PyCharm default inspections:
+        - Complexity: Flag functions with Cognitive Complexity > 15, deep nesting (> 3 levels), or overly long functions (> 40 lines of executable code). Suggest concrete refactors to extract helpers or flatten conditionals.
+        - SonarQube smells & bugs: Flag duplicated logic, empty or overly broad `except` blocks (e.g., bare `except:` or catching `Exception` without re-raising/logging), unused variables/imports/parameters, shadowed built-in names, and unreachable code.
+        - PyCharm inspections: Flag PEP 8 violations, mutable default arguments (`def f(x=[])`), incorrect/mismatched type hints, potential `None` attribute access, unused local variables, and missing docstrings on public classes/functions.
