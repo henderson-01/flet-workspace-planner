@@ -60,7 +60,17 @@ Don't use PyCharm? No problem — just run the linting and formatting checks you
 
 ## Getting Started with an Issue
 
-Look through the existing issues, especially those labeled [`good first issue`](https://github.com/henderson-01/flet-workspace-planner/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). If you're new to Flet or to contributing, the [Educational Guide](EDUCATIONAL.md) is the best place to start.
+1. **Browse the [open issues](https://github.com/henderson-01/flet-workspace-planner/issues).** Work through them in order, from the **oldest to the newest**. The issues build the application up step by step, so following them in order is the best way to learn and to keep the project coherent.
+2. **Check that you can do it.** Read the issue and make sure you understand what's being asked and have the skills to complete it. If you're not sure, ask a question on the issue first. New to Flet or to contributing? The [Educational Guide](EDUCATIONAL.md) is a good place to start.
+3. **Claim it.** Before you start any work, **assign the issue to yourself** and **leave a comment** saying you're going to work on it, for example: *"I'd like to work on this one."*
+4. **Want to jump ahead?** If you believe you can implement a later issue before the earlier ones are done, comment on the issue explaining why. We'll agree on it together and confirm from there.
+5. **Start your branch** by following the [Steps to Contribute](#steps-to-contribute) above.
+
+### Claim Expiry
+
+If an assigned issue has **no activity for 2 weeks**, it can be reassigned. Leave a comment on the issue before you go quiet if you need more time.
+
+Please don't work on an issue that someone else has already claimed. This avoids duplicate effort and wasted work.
 
 ---
 
