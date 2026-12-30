@@ -56,6 +56,26 @@ The codebase is analyzed with **[SonarQube](https://www.sonarqube.org/)** for li
 
 Don't use PyCharm? No problem — just run the linting and formatting checks your own editor offers, and match the conventions above.
 
+### Ruff
+
+Before opening a pull request, run Ruff from the project root to check for lint issues:
+
+```bash
+uvx ruff check .
+```
+
+`uvx` runs Ruff without adding it to the project, so you don't need to change `pyproject.toml`. To apply automatic fixes, run `uvx ruff check --fix .`.
+
+### CodeRabbit
+
+This project uses **[CodeRabbit](https://www.coderabbit.ai/)** to review pull requests automatically. Its settings are in [`.coderabbit.yaml`](.coderabbit.yaml) at the project root. The file:
+
+* Runs **Ruff** as part of the review, so lint and PEP 8 issues show up on your PR.
+* Uses the **assertive** review profile, which flags minor smells and style issues in addition to bugs.
+* Adds Python-specific review rules that match the SonarQube and PyCharm checks above: cognitive complexity over 15, deep nesting, long functions, broad `except` blocks, unused code, mutable default arguments, and missing docstrings on public functions.
+
+CodeRabbit comments are suggestions. Fix the ones that apply, and explain in your PR if you disagree with one.
+
 ---
 
 ## Getting Started with an Issue
